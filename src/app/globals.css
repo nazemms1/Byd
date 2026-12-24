@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#edf2f5, #071017);
+  --panel: light-dark(#ffffff, #0f1b25);
+  --raised: light-dark(#f4f8fa, #162531);
+  --ink: light-dark(#0c1f2c, #e6eff5);
+  --muted: light-dark(#4b6272, #93a9b8);
+  --line: light-dark(#d5e0e7, #203341);
+  --track: light-dark(#dbe5eb, #203341);
+  --accent: light-dark(#0f5480, #74bde8);
+  --accent-soft: light-dark(#e0eef7, #12324a);
+  --on-accent: light-dark(#ffffff, #05202f);
+  /* أتلانتيك بلو: لون هيكل السيارة، ثابت في الوضعين */
+  --brand: light-dark(#0e4669, #0b3450);
+  --brand-deep: light-dark(#0a3450, #082539);
+  --brand-muted: #a9cbe0;
+  --ok: light-dark(#13703f, #63d297);
+  --ok-soft: light-dark(#e3f5ea, #12301f);
+  --soon: light-dark(#8a5000, #f5bd5f);
+  --soon-soft: light-dark(#fdf1db, #362810);
+  --stop: light-dark(#b42318, #ff9b90);
+  --stop-soft: light-dark(#fdeae8, #3d1a18);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-track: var(--track);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-muted: var(--brand-muted);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-soon: var(--soon);
+  --color-soon-soft: var(--soon-soft);
+  --color-stop: var(--stop);
+  --color-stop-soft: var(--stop-soft);
+  --font-sans: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
