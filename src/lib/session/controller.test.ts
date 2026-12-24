@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { Session } from "../db/sessions";
+import { ConnectError } from "../obd/ble";
 import { economy } from "../obd/fuel";
 import { MockTransport, type ScenarioId } from "../obd/mock";
 import { PID_COMMANDS } from "../obd/pids";
+import { SessionLog } from "../obd/session-log";
 import { DiagController } from "./controller";
 
 function setup(id: ScenarioId) {
@@ -172,4 +174,45 @@ test("الجلسة تُنسب إلى السيارة المختارة وقت ال
   car = "c2";
   await c.disconnect();
   expect(saved.at(-1)!.carId).toBe("c1");
+});
+
+describe("سجل الاتصال وموضع العطل", () => {
+  const newLog = () => new SessionLog({ now: () => 0, storage: () => ({ getItem: () => null, setItem: () => {} }) });
+  const withLog = (log: SessionLog) => new DiagController({ save: async () => {}, now: () => 0, newId: () => "id", pollMs: null, log });
+  const real = { label: "قارئ بلوتوث", simulated: false };
+
+  test("يسجل محادثة القارئ الحقيقي دون رقم الهيكل، ولا يسجل المحاكي", async () => {
+    const log = newLog();
+    const controller = withLog(log);
+    await controller.connect(new MockTransport("healthy", { latencyMs: 0 }), { label: "محاكي", simulated: true });
+    expect(log.text()).toBeNull();
+    await controller.connect(new MockTransport("healthy", { latencyMs: 0 }), real);
+    expect(log.text()).toContain("ATZ");
+    expect(log.text()).toMatch(/ 0902 \[\d+ms\] "\[رقم الهيكل مخفي/);
+    await controller.disconnect();
+  });
+
+  class Broken extends MockTransport {
+    constructor(private readonly at: "reader" | "service" | "adapter" | "car") {
+      super("healthy", { latencyMs: 0 });
+    }
+    protected async open() {
+      if (this.at === "reader") throw new Error("لا قارئ");
+      if (this.at === "service") throw new ConnectError("service", "لا خدمة");
+      await super.open();
+    }
+    protected async exchange(command: string) {
+      if (this.at === "adapter" && command === "ATZ") return "\r>";
+      if (this.at === "car" && command === "0100") return "NO DATA\r>";
+      return super.exchange(command);
+    }
+  }
+
+  test.each(["reader", "service", "adapter", "car"] as const)("يحدد الحلقة التي توقف عندها الاتصال: %s", async (at) => {
+    const log = newLog();
+    const controller = withLog(log);
+    await controller.connect(new Broken(at), real);
+    expect(controller.getState()).toMatchObject({ status: "error", errorStage: at });
+    expect(log.text()).toContain(controller.getState().error!);
+  });
 });

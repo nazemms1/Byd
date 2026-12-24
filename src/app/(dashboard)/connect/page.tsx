@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { LogActions } from "@/components/log-actions";
 import { ReaderPanel } from "@/components/reader-panel";
 import { Alert, Button, LinkButton, PageTitle, Panel } from "@/components/ui";
+import { fixFor } from "@/lib/obd/connection-check";
 import { MockTransport, SCENARIOS, type ScenarioId } from "@/lib/obd/mock";
 import { useScreenAwake } from "@/lib/use-keep-awake";
 import { useActiveCar } from "@/lib/use-cars";
-import { diag, useDiag } from "@/lib/session/use-diag";
+import { diag, useDiag, useHasLog } from "@/lib/session/use-diag";
 
 function CurrentSession() {
-  const { adapter, source, supported } = useDiag();
+  const { adapter, source, supported, simulated } = useDiag();
+  const hasLog = useHasLog();
   const awake = useScreenAwake();
   const car = useActiveCar();
   const rows = [
@@ -37,6 +40,12 @@ function CurrentSession() {
             ? "الشاشة ستبقى مضاءة حتى تنهي الجلسة. أبقِ التطبيق ظاهراً، فالانتقال إلى تطبيق آخر قد يوقف التسجيل."
             : "لم يسمح المتصفح بإبقاء الشاشة مضاءة. أوقف توفير البطارية أو أطل مدة إضاءة الشاشة، لأن انطفاءها قد يوقف التسجيل."}
         </p>
+        {!simulated && hasLog && (
+          <div className="mt-5 border-t border-line pt-5">
+            <p className="mb-3">إن ظهرت قراءة غريبة أو انقطع الاتصال، أرسل السجل لمعرفة السبب.</p>
+            <LogActions />
+          </div>
+        )}
         <div className="mt-6 grid gap-3 border-t border-line pt-5 sm:flex">
           <LinkButton href="/checkup">الفحص الشامل</LinkButton>
           <LinkButton href="/live" variant="quiet">
@@ -52,12 +61,20 @@ function CurrentSession() {
 }
 
 export default function ConnectPage() {
-  const { status, error } = useDiag();
+  const { status, error, errorStage } = useDiag();
+  const hasLog = useHasLog();
   const car = useActiveCar();
   const [selected, setSelected] = useState<ScenarioId>("healthy");
   if (status === "connected" || status === "lost") return <CurrentSession />;
 
   const connecting = status === "connecting";
+  // بعد الفشل يظهر السجل تحت رسالة الخطأ مباشرة
+  const logPanel = hasLog && (
+    <Panel>
+      <h2 className="mb-3 text-lg font-bold">سجل آخر اتصال بالقارئ</h2>
+      <LogActions />
+    </Panel>
+  );
   const connect = () => {
     const scenario = SCENARIOS.find((s) => s.id === selected)!;
     void diag.connect(new MockTransport(selected), { label: `محاكي: ${scenario.name}`, simulated: true });
@@ -80,12 +97,15 @@ export default function ConnectPage() {
       {status === "error" && (
         <Alert tone="stop" title="تعذّر الاتصال">
           <p>{error}</p>
+          {errorStage && <p className="mt-1 font-semibold">الحل: {fixFor(errorStage)}</p>}
           <LinkButton href="/connection-check" variant="quiet" className="mt-3">
             فحص المشكلة خطوة خطوة
           </LinkButton>
         </Alert>
       )}
+      {status === "error" && logPanel}
       <ReaderPanel />
+      {status !== "error" && logPanel}
       <div className="mt-3">
         <h2 className="text-lg font-bold">المحاكي</h2>
         <p className="mt-1 text-muted">قيم افتراضية للتجربة، وليست من سيارتك.</p>

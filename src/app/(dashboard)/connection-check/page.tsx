@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icons";
+import { LogActions } from "@/components/log-actions";
 import { Alert, Button, LinkButton, PageTitle, Panel } from "@/components/ui";
 import { BleTransport, bluetoothSupport } from "@/lib/obd/ble";
 import { checkConnection, type CheckResult, type CheckStep } from "@/lib/obd/connection-check";
-import { useDiag } from "@/lib/session/use-diag";
+import { recorded } from "@/lib/obd/session-log";
+import { connectionLog, useDiag } from "@/lib/session/use-diag";
 
 const MARK: Record<CheckStep["status"], { className: string; icon: "check" | "alert" | null; label: string }> = {
   pass: { className: "bg-ok-soft text-ok", icon: "check", label: "نجحت" },
@@ -13,27 +15,23 @@ const MARK: Record<CheckStep["status"], { className: string; icon: "check" | "al
   skipped: { className: "bg-raised text-muted", icon: null, label: "لم تُفحص" },
 };
 
-const logText = ({ steps, log }: CheckResult) =>
-  [
-    ...steps.map((s) => `${s.id}: ${s.status}${s.detail ? ` (${s.detail})` : ""}`),
-    "",
-    ...log.map((e) => `${e.command} [${e.ms}ms] ${JSON.stringify(e.reply)}`),
-  ].join("\n");
-
 export default function ConnectionCheckPage() {
   const { status } = useDiag();
   const [result, setResult] = useState<CheckResult | null>(null);
   const [running, setRunning] = useState(false);
-  const [copied, setCopied] = useState(false);
   const inUse = status === "connected" || status === "connecting";
 
   const run = async () => {
     setRunning(true);
-    setCopied(false);
     const support = bluetoothSupport(navigator, window.isSecureContext);
     // سؤال سريع لا يُسقط إذن الضغطة الذي تحتاجه نافذة اختيار القارئ
     const available = support === "ok" ? await navigator.bluetooth.getAvailability?.().catch(() => null) : null;
-    setResult(await checkConnection({ support, available: available ?? null }, new BleTransport({ bluetooth: navigator.bluetooth })));
+    connectionLog.start("فحص الاتصال");
+    const reader = recorded(new BleTransport({ bluetooth: navigator.bluetooth }), connectionLog);
+    const checked = await checkConnection({ support, available: available ?? null }, reader);
+    for (const { id, status, detail } of checked.steps) connectionLog.add("خطوة", `${id}: ${status}${detail ? ` (${detail})` : ""}`);
+    connectionLog.flush();
+    setResult(checked);
     setRunning(false);
   };
 
@@ -88,14 +86,9 @@ export default function ConnectionCheckPage() {
               );
             })}
           </ol>
-          <Button
-            variant="quiet"
-            className="mt-5 w-full sm:w-auto"
-            onClick={() => navigator.clipboard.writeText(logText(result)).then(() => setCopied(true), () => setCopied(false))}
-          >
-            {copied ? "نُسخ السجل التقني" : "نسخ السجل التقني للمساعدة"}
-          </Button>
-          <p className="mt-2 text-sm text-muted">السجل يحوي أوامر القارئ وردودها فقط، دون رقم الهيكل.</p>
+          <div className="mt-5">
+            <LogActions />
+          </div>
         </Panel>
       )}
       <Panel>

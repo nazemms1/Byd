@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_STORE } from "../cars";
 import { deleteSession, listSessions, saveSession } from "../db/sessions";
-import { diag } from "../session/use-diag";
+import { connectionLog, diag } from "../session/use-diag";
 import { changeCars, readCars, subscribeCars } from "../use-cars";
 import { sessionsChanged } from "../use-sessions";
 import { EMPTY_SYNC, syncOnce, type LocalData, type SyncState } from "./sync";
@@ -150,6 +150,7 @@ export async function enterCloud(user: { uid: string; displayName: string | null
     if (owner) {
       for (const { id } of await listSessions()) await deleteSession(id);
       changeCars(() => DEFAULT_STORE);
+      connectionLog.clear();
       sessionsChanged();
     }
     writeSaved({ owner: user.uid, lastAt: null, sync: EMPTY_SYNC });

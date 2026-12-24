@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { checkConnection, type CheckStep } from "./connection-check";
+import { checkConnection, fixFor, type CheckStep } from "./connection-check";
 import { ConnectError } from "./ble";
 import { MockTransport } from "./mock";
 import { BaseTransport } from "./transport";
@@ -36,4 +36,9 @@ test("القارئ يعمل والسيارة لا ترد", async () => {
   const { steps, log } = await checkConnection(ready, new Broken(null));
   expect(summary(steps).slice(4)).toEqual(["adapter:pass", "car:fail", "data:skipped"]);
   expect(log.at(-1)).toMatchObject({ command: "0100", reply: "NO DATA\r>" });
+});
+
+test("حل كل حلقة متاح لشاشة الاتصال، ويذكر BLE وBluefy", () => {
+  expect(fixFor("reader")).toMatch(/BLE/);
+  expect(fixFor("browser")).toMatch(/Bluefy/);
 });

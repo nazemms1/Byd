@@ -1,13 +1,18 @@
 import type { Faults, Readings, Session } from "../db/sessions";
+import { ConnectError } from "../obd/ble";
+import type { CheckId } from "../obd/connection-check";
 import { Elm327 } from "../obd/elm327";
 import { addInterval, EMPTY_TRIP, type FuelSample, type Trip } from "../obd/fuel";
 import { PIDS, type PidCommand } from "../obd/pids";
 import type { DtcMode } from "../obd/dtc";
+import { recorded, type SessionLog } from "../obd/session-log";
 import type { Transport } from "../obd/transport";
 
 export interface DiagState {
   status: "idle" | "connecting" | "connected" | "lost" | "error";
   error: string | null;
+  /** الحلقة التي توقف عندها آخر اتصال فاشل */
+  errorStage: CheckId | null;
   sessionId: string | null;
   source: string;
   simulated: boolean;
@@ -26,6 +31,7 @@ export interface DiagState {
 export const IDLE_STATE: DiagState = {
   status: "idle",
   error: null,
+  errorStage: null,
   sessionId: null,
   source: "",
   simulated: false,
@@ -46,6 +52,7 @@ interface Options {
   newId: () => string;
   /** السيارة المختارة وقت بدء الجلسة */
   carId?: () => string;
+  log?: SessionLog;
   /** الفاصل بين القراءات، أو null لإيقاف القراءة التلقائية */
   pollMs: number | null;
 }
@@ -84,7 +91,10 @@ export class DiagController {
     const { generation } = this;
     await closing;
     if (generation !== this.generation) return; // فصلٌ أو اتصالٌ أحدث سبقنا
-    this.transport = transport;
+    const { log } = this.options;
+    // المحاكي لا يُسجَّل، كي لا يمحو سجل آخر محاولة حقيقية
+    if (log && !source.simulated) log.start(source.label);
+    this.transport = log && !source.simulated ? recorded(transport, log) : transport;
     this.state = { ...IDLE_STATE, source: source.label, simulated: source.simulated };
     await this.link();
   }
@@ -158,12 +168,15 @@ export class DiagController {
     const isCurrent = () => generation === this.generation;
     this.stopListening();
     this.stopListening = transport.onLost(() => this.handleLost());
-    this.set({ status: "connecting", error: null });
+    this.set({ status: "connecting", error: null, errorStage: null });
+    let stage: CheckId = "reader";
     try {
       await transport.connect();
       if (!isCurrent()) return void (await transport.disconnect());
       const elm = new Elm327(transport);
+      stage = "adapter";
       const adapter = await elm.init();
+      stage = "car";
       const supported = await elm.readSupported();
       const vin = await elm.readVin();
       if (!isCurrent()) return;
@@ -188,9 +201,11 @@ export class DiagController {
       void this.pollLoop(generation);
     } catch (e) {
       if (!isCurrent()) return;
+      if (e instanceof ConnectError && e.stage === "service") stage = "service";
+      if (!this.state.simulated) this.options.log?.add("خطأ", messageOf(e));
       this.stopListening();
       await transport.disconnect().catch(() => {});
-      if (isCurrent()) this.set({ status: "error", error: messageOf(e) });
+      if (isCurrent()) this.set({ status: "error", error: messageOf(e), errorStage: stage });
     }
   }
 

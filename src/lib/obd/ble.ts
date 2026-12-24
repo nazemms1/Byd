@@ -65,12 +65,20 @@ export class BleTransport extends BaseTransport {
   private channel: Channel | null = null;
   private buffer = "";
   private onReply: ((raw: string) => void) | null = null;
+  private found: string[] = [];
+  private used = "";
   private readonly services: string[];
 
   constructor(private readonly options: Options) {
     super();
     const { serviceId } = options;
     this.services = [...new Set([...(serviceId ? [serviceId] : []), ...KNOWN_SERVICES])];
+  }
+
+  describe() {
+    if (!this.device) return "";
+    const found = this.found.join("، ") || "لا شيء";
+    return `الجهاز: ${this.device.name || "بلا اسم"} | الخدمات الظاهرة: ${found}${this.used && ` | المستعملة: ${this.used}`}`;
   }
 
   protected async open() {
@@ -134,13 +142,17 @@ export class BleTransport extends BaseTransport {
   /** يختار الخاصيتين حسب قدراتهما لا حسب معرّفيهما، لأن المعرّفات تختلف بين القارئات. */
   private async findChannel(server: BluetoothRemoteGATTServer): Promise<Channel> {
     const found = await server.getPrimaryServices().catch(() => []);
+    this.found = found.map((s) => s.uuid);
     const ordered = this.services.flatMap((id) => found.find((s) => s.uuid === id) ?? []);
     for (const service of ordered) {
       const characteristics = await service.getCharacteristics().catch(() => []);
       const notify = characteristics.find((c) => c.properties.notify || c.properties.indicate);
       const writable = characteristics.filter((c) => c.properties.write || c.properties.writeWithoutResponse);
       const write = writable.find((c) => c !== notify) ?? writable[0];
-      if (notify && write) return { notify, write };
+      if (notify && write) {
+        this.used = `${service.uuid}، الكتابة ${write.properties.writeWithoutResponse ? "دون رد" : "برد"}`;
+        return { notify, write };
+      }
     }
     throw new ConnectError("service", "لم أجد خدمة قراءة معروفة في هذا الجهاز. أدخل معرّف خدمته كما يظهر في تطبيق nRF Connect");
   }

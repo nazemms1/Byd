@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { expect, test, vi } from "vitest";
 import { listSessions, saveSession, type Session } from "../db/sessions";
 import { EMPTY_TRIP } from "../obd/fuel";
+import { connectionLog } from "../session/use-diag";
 import { changeCars, readCars } from "../use-cars";
 import { enterCloud } from "./use-cloud";
 
@@ -27,7 +28,10 @@ test("بيانات الجهاز تبقى لأول حساب ولصاحبها، و
   expect((await listSessions()).map((s) => s.id)).toEqual(["s1"]);
   expect(Object.keys(readCars().cars)).toContain("friend");
 
+  connectionLog.start("قارئ");
+  connectionLog.add("ATZ", "ok");
   await enterCloud(account("b"));
+  expect(connectionLog.available).toBe(false);
   expect(await listSessions()).toEqual([]);
   expect(Object.keys(readCars().cars)).toEqual(["main"]);
 });

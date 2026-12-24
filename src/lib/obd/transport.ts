@@ -37,6 +37,8 @@ export interface Transport {
   disconnect(): Promise<void>;
   /** يرسل أمراً ويعيد الرد الخام حتى الرمز >. */
   send(command: string, timeoutMs?: number): Promise<string>;
+  /** وصف القارئ كما يظهر في سجل الاتصال. */
+  describe?(): string;
   /** يُستدعى عند انقطاع غير مقصود. يعيد دالة لإلغاء الاشتراك. */
   onLost(listener: () => void): () => void;
 }

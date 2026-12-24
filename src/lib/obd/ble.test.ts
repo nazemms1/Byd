@@ -33,7 +33,7 @@ class FakeCharacteristic extends EventTarget {
 
 /** قارئ وهمي على مستوى GATT: يرد على الأوامر مجزأةً كما يفعل القارئ الحقيقي. */
 function fakeReader(serviceId: string, chars: FakeCharacteristic[], replies: Record<string, string> = {}) {
-  const device = new EventTarget() as EventTarget & { gatt: unknown };
+  const device = Object.assign(new EventTarget(), { name: "OBDII" }) as EventTarget & { name: string; gatt: unknown };
   const log = { requests: 0, connects: 0, options: null as RequestDeviceOptions | null };
   const notify = chars.find((c) => c.properties.notify || c.properties.indicate);
   let pending = "";
@@ -186,5 +186,19 @@ describe("BleTransport", () => {
     expect(await elm.init()).toBe("ELM327 v2.1");
     expect(await elm.readSupported()).toEqual(["0105", "010C", "010D"]);
     expect(await elm.readDtcs("03")).toEqual(["P0171", "P0420", "P1A3C"]);
+  });
+});
+
+describe("وصف القارئ لسجل الاتصال", () => {
+  test("يذكر اسم الجهاز والخدمة", async () => {
+    const t = new BleTransport({ bluetooth: fakeReader(long("ffe0"), [uart()]).bluetooth });
+    await t.connect();
+    expect(t.describe()).toContain("OBDII");
+    expect(t.describe()).toContain("ffe0");
+  });
+  test("وإن لم تكن فيه خدمة معروفة يذكر ما وُجد", async () => {
+    const t = new BleTransport({ bluetooth: fakeReader(long("abcd"), [uart()]).bluetooth });
+    await expect(t.connect()).rejects.toThrow();
+    expect(t.describe()).toContain("abcd");
   });
 });
