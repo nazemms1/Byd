@@ -2,13 +2,17 @@
 
 import { FaultList } from "@/components/fault-list";
 import { HealthGrid, HealthSummary } from "@/components/health-grid";
+import { ShareReport } from "@/components/share-report";
 import { Alert, Button, LinkButton, NotConnected, PageTitle, Panel } from "@/components/ui";
+import { toCheckupReport } from "@/lib/checkup";
 import { assessHealth } from "@/lib/health";
 import { formatDate } from "@/lib/report";
 import { diag, useDiag } from "@/lib/session/use-diag";
+import { useActiveCar } from "@/lib/use-cars";
 
 export default function CheckupPage() {
-  const { status, faults, faultsBusy, faultsError, readings } = useDiag();
+  const { status, faults, faultsBusy, faultsError, readings, source, simulated } = useDiag();
+  const car = useActiveCar();
   const health = faults && assessHealth(readings, faults);
 
   return (
@@ -35,6 +39,13 @@ export default function CheckupPage() {
             >
               {faultsBusy ? "جارٍ الفحص…" : faults ? "إعادة الفحص" : "بدء الفحص الشامل"}
             </Button>
+            {faults && (
+              <ShareReport
+                label="إرسال التقرير للميكانيكي"
+                name="byd-checkup.txt"
+                text={() => toCheckupReport(car.name, { source, simulated, readings, faults })}
+              />
+            )}
             {faults && <p className="text-sm text-muted">آخر فحص: {formatDate(faults.readAt)}</p>}
           </div>
           {health && status !== "lost" && <HealthGrid health={health} />}

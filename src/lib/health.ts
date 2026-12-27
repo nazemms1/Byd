@@ -6,6 +6,8 @@ export type SystemId =
   | "engine" | "cooling" | "hybrid" | "electrical" | "fuel" | "transmission" | "emissions" | "network" | "brakes" | "other";
 export type HealthStatus = "ok" | "watch" | "stop" | "unknown";
 
+export const STATUS_LABELS: Record<HealthStatus, string> = { ok: "سليم", watch: "يحتاج انتباهاً", stop: "توقف", unknown: "غير مؤكد" };
+
 export interface SystemHealth {
   id: SystemId;
   name: string;

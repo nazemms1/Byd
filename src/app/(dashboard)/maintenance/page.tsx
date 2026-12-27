@@ -2,11 +2,14 @@
 
 import { DateField, NumberField } from "@/components/fields";
 import { Icon } from "@/components/icons";
-import { Button, PageTitle, Panel } from "@/components/ui";
+import { Button, LinkButton, PageTitle, Panel } from "@/components/ui";
+import { googleCalendarUrl, serviceEvents, toIcs, type ServiceEvent } from "@/lib/calendar";
+import { download } from "@/lib/download";
 import { levelState, serviceStatus, type LevelState, type ServiceId, type ServiceRecord, type ServiceStatus } from "@/lib/garage";
 import { LEVEL_ITEMS, SERVICE_ITEMS } from "@/lib/maintenance-items";
 import { latestOdometer } from "@/lib/odometer";
 import { dayKey } from "@/lib/stats";
+import { useActiveCar } from "@/lib/use-cars";
 import { updateGarage, useGarage } from "@/lib/use-garage";
 import { useNow } from "@/lib/use-now";
 import { useSessions } from "@/lib/use-sessions";
@@ -41,7 +44,15 @@ function serviceText({ state, kmLeft, daysLeft }: ServiceStatus) {
 const setService = (id: ServiceId, patch: Partial<ServiceRecord>) =>
   updateGarage((g) => ({ ...g, service: { ...g.service, [id]: { ...g.service[id], ...patch } } }));
 
-function ServiceRow({ id, name, odometer, now }: { id: ServiceId; name: string; odometer: number | null; now: number }) {
+interface ServiceRowProps {
+  id: ServiceId;
+  name: string;
+  odometer: number | null;
+  now: number;
+  event: ServiceEvent | undefined;
+}
+
+function ServiceRow({ id, name, odometer, now, event }: ServiceRowProps) {
   const record = useGarage().service[id];
   const status = serviceStatus(record, odometer, now);
   return (
@@ -61,6 +72,11 @@ function ServiceRow({ id, name, odometer, now }: { id: ServiceId; name: string; 
         <Button variant="quiet" className="sm:justify-self-start" onClick={() => setService(id, { km: odometer ?? record.km, date: dayKey(now) })}>
           تمّت اليوم
         </Button>
+        {event && (
+          <LinkButton href={googleCalendarUrl(event)} target="_blank" rel="noreferrer" variant="quiet" className="sm:justify-self-start">
+            أضف إلى تقويم Google
+          </LinkButton>
+        )}
       </div>
     </details>
   );
@@ -68,10 +84,12 @@ function ServiceRow({ id, name, odometer, now }: { id: ServiceId; name: string; 
 
 export default function MaintenancePage() {
   const garage = useGarage();
+  const car = useActiveCar();
   const now = useNow();
   const { sessions } = useSessions();
   const odometer = latestOdometer(sessions ?? [], garage.odometer, garage.refuels);
   if (now === null) return <PageTitle title="الصيانة والسوائل" />;
+  const events = serviceEvents(garage, car.name, now);
 
   return (
     <>
@@ -136,9 +154,21 @@ export default function MaintenancePage() {
           <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted">
             الفترات المبدئية من جدول BYD لطراز Seal U DM-i، لأن جدول Seal 05 غير متوفر لدينا. عدّلها حسب دليل سيارتك، وقد يوصي بفترات أقصر.
           </p>
+          {events.length > 0 ? (
+            <Button
+              variant="quiet"
+              className="mt-3 w-full sm:w-auto"
+              onClick={() => download("byd-maintenance.ics", "text/calendar;charset=utf-8", toIcs(events, Date.now()))}
+            >
+              أضف المواعيد إلى التقويم
+            </Button>
+          ) : (
+            <p className="mt-2 text-sm text-muted">سجّل تاريخ آخر صيانة لتضيف مواعيدها إلى تقويم هاتفك.</p>
+          )}
+          <p className="mt-2 text-sm text-muted">البنود التي تُحسب بالكيلومترات وحدها لا تدخل التقويم.</p>
         </div>
         {SERVICE_ITEMS.map(([id, name]) => (
-          <ServiceRow key={id} id={id} name={name} odometer={odometer} now={now} />
+          <ServiceRow key={id} id={id} name={name} odometer={odometer} now={now} event={events.find((e) => e.id === id)} />
         ))}
       </section>
     </>

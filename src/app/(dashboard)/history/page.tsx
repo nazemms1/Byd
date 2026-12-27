@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FaultList } from "@/components/fault-list";
 import { Icon } from "@/components/icons";
+import { ShareReport } from "@/components/share-report";
 import { Alert, Button, PageTitle, Panel } from "@/components/ui";
 import { removeSession } from "@/lib/cloud/use-cloud";
 import type { Session } from "@/lib/db/sessions";
@@ -57,11 +58,12 @@ function SessionRow({ session, active, onDelete }: { session: Session; active: b
               checked={includeVin}
               onChange={(e) => setIncludeVin(e.target.checked)}
             />
-            تضمين رقم الهيكل في التقرير
+            تضمين رقم الهيكل في الملف المحفوظ
           </label>
         )}
+        <ShareReport label="إرسال التقرير" name={`${name}.txt`} text={() => toTextReport(session, { carName: options.carName })} />
         <div className="grid grid-cols-2 gap-3 sm:flex">
-          <Button onClick={() => download(`${name}.txt`, "text/plain;charset=utf-8", toTextReport(session, options))}>
+          <Button variant="quiet" onClick={() => download(`${name}.txt`, "text/plain;charset=utf-8", toTextReport(session, options))}>
             تقرير نصي
           </Button>
           <Button variant="quiet" onClick={() => download(`${name}.json`, "application/json", toJsonReport(session, options))}>

@@ -14,7 +14,7 @@ export const formatDate = (ms: number) =>
 
 export const formatReading = (pid: PidCommand, value: number) => value.toFixed(PIDS[pid].digits);
 
-function faultLines(title: string, codes: string[] | null): string[] {
+export function faultLines(title: string, codes: string[] | null): string[] {
   if (codes === null) return [`${title}: لم ترد السيارة`];
   if (!codes.length) return [`${title}: لا أكواد`];
   return [

@@ -1,13 +1,18 @@
-import type { Health, HealthStatus } from "@/lib/health";
+import { STATUS_LABELS, type Health, type HealthStatus } from "@/lib/health";
 import { Icon, type IconName } from "./icons";
 import { Alert, type Tone } from "./ui";
 
 const STATUS: Record<HealthStatus, { label: string; className: string; icon: IconName }> = {
-  ok: { label: "سليم", className: "bg-ok-soft text-ok", icon: "check" },
-  watch: { label: "يحتاج انتباهاً", className: "bg-soon-soft text-soon", icon: "alert" },
-  stop: { label: "توقف", className: "bg-stop-soft text-stop", icon: "alert" },
-  unknown: { label: "غير مؤكد", className: "bg-raised text-muted", icon: "signal" },
+  ok: { label: STATUS_LABELS.ok, className: "bg-ok-soft text-ok", icon: "check" },
+  watch: { label: STATUS_LABELS.watch, className: "bg-soon-soft text-soon", icon: "alert" },
+  stop: { label: STATUS_LABELS.stop, className: "bg-stop-soft text-stop", icon: "alert" },
+  unknown: { label: STATUS_LABELS.unknown, className: "bg-raised text-muted", icon: "signal" },
 };
+
+export function StatusBadge({ status }: { status: HealthStatus }) {
+  const { label, className } = STATUS[status];
+  return <span className={`rounded-lg px-2.5 py-1 text-sm font-semibold ${className}`}>{label}</span>;
+}
 
 export function HealthSummary({ health }: { health: Health }) {
   const { overall, systems } = health;

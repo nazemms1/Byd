@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { CarArt } from "@/components/car-art";
-import { HealthSummary } from "@/components/health-grid";
+import { HealthSummary, StatusBadge } from "@/components/health-grid";
 import { Icon, type IconName } from "@/components/icons";
-import { Panel } from "@/components/ui";
+import { LinkButton, Panel } from "@/components/ui";
+import { lastCheckup } from "@/lib/checkup";
 import type { Session } from "@/lib/db/sessions";
+import { summarizeFaults } from "@/lib/faults";
 import { levelState, serviceStatus } from "@/lib/garage";
 import { assessHealth } from "@/lib/health";
 import { LEVEL_ITEMS, SERVICE_ITEMS } from "@/lib/maintenance-items";
+import { explainDtc } from "@/lib/obd/dtc";
 import { latestOdometer } from "@/lib/odometer";
 import { formatDate } from "@/lib/report";
 import { dailyStats, dayKey, pickSessions } from "@/lib/stats";
@@ -77,6 +80,49 @@ function Hero({ last }: { last: Session | undefined }) {
   );
 }
 
+/** يظهر حين لا تكون السيارة متصلة: نتيجة آخر فحص وزر لفحص جديد. */
+function LastCheckup({ sessions }: { sessions: Session[] }) {
+  const found = lastCheckup(sessions);
+  const action = (
+    <LinkButton href="/connect" className="mt-4 w-full sm:w-auto sm:px-10">
+      {found ? "فحص جديد" : "افحص السيارة"}
+    </LinkButton>
+  );
+  if (!found) {
+    return (
+      <Panel>
+        <h2 className="text-lg font-bold">آخر فحص</h2>
+        <p className="mt-2 leading-relaxed text-muted">لم تُفحص السيارة بعد. الفحص يقرأ أكواد الأعطال ويقيّم أنظمتها.</p>
+        {action}
+      </Panel>
+    );
+  }
+  const { session, values } = found;
+  const { faults } = session;
+  const codes = [...new Set([faults.stored, faults.pending, faults.permanent].flatMap((list) => list ?? []))];
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">آخر فحص</h2>
+        <StatusBadge status={assessHealth(values, faults).overall} />
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {formatDate(faults.readAt)}
+        {session.simulated && "، من المحاكي وليس من سيارتك"}
+      </p>
+      <p className="mt-3 font-semibold">{summarizeFaults(faults).text}</p>
+      <ul className="mt-1 space-y-1 leading-relaxed">
+        {codes.slice(0, 3).map((code) => (
+          <li key={code}>
+            <bdi>{code}</bdi>: {explainDtc(code).title}
+          </li>
+        ))}
+      </ul>
+      {action}
+    </Panel>
+  );
+}
+
 function CardLink({ href, icon, title, children }: { href: string; icon: IconName; title: string; children: React.ReactNode }) {
   return (
     <Link href={href} className="flex gap-4 rounded-2xl border border-line bg-panel p-5 hover:bg-raised">
@@ -109,6 +155,7 @@ export default function HomePage() {
     <>
       <Hero last={sessions.find((s) => s.samples.length > 0)} />
       {status === "connected" && faults && <HealthSummary health={assessHealth(readings, faults)} />}
+      {status !== "connected" && all && <LastCheckup sessions={sessions} />}
       <div className="grid gap-4 md:grid-cols-2">
         <CardLink href="/stats" icon="chart" title="اليوم">
           {today
@@ -133,6 +180,9 @@ export default function HomePage() {
         </CardLink>
         <CardLink href="/connection-check" icon="signal" title="فحص الاتصال">
           يحدد أين تتوقف مشكلة الاتصال وكيف تحلها
+        </CardLink>
+        <CardLink href="/control" icon="lock" title="التحكم بالسيارة">
+          القفل والتكييف من تطبيق BYD الرسمي
         </CardLink>
         <CardLink href="/settings" icon="save" title="التطبيق والبيانات">
           الحساب والمزامنة والتثبيت على الهاتف

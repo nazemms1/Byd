@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { startCloud, useCloud } from "@/lib/cloud/use-cloud";
 import type { DiagState } from "@/lib/session/controller";
 import { diag, useDiag } from "@/lib/session/use-diag";
+import { useActiveCar } from "@/lib/use-cars";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { Icon, type IconName } from "./icons";
@@ -29,6 +30,7 @@ const MORE_TABS: Tab[] = [
   ["/history", "السجل", "history"],
   ["/connect", "الاتصال", "plug"],
   ["/connection-check", "فحص الاتصال", "signal"],
+  ["/control", "التحكم بالسيارة", "lock"],
   ["/settings", "التطبيق والبيانات", "save"],
 ];
 
@@ -96,12 +98,15 @@ function SideLinks({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
   );
 }
 
-const Brand = () => (
-  <Link href="/" className="me-auto block leading-tight">
-    <bdi className="block text-lg font-bold whitespace-nowrap">BYD Seal 05</bdi>
-    <span className="block text-xs text-brand-muted max-[400px]:hidden">مركز تشخيص السيارة</span>
-  </Link>
-);
+function Brand({ className = "" }: { className?: string }) {
+  const { name } = useActiveCar();
+  return (
+    <Link href="/" className={`block leading-tight ${className}`}>
+      <bdi className="block truncate text-lg font-bold">{name}</bdi>
+      <span className="block truncate text-xs text-brand-muted max-[400px]:hidden">مركز تشخيص السيارة</span>
+    </Link>
+  );
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   const { status, saveFailed } = useDiag();
@@ -139,7 +144,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-brand-deep px-4 text-white lg:hidden">
-        <Brand />
+        <Brand className="min-w-27 flex-1" />
         <StatusLink />
         <ThemeToggle />
         <SignOut iconOnly />
