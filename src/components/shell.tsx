@@ -10,6 +10,7 @@ import { useKeepAwake } from "@/lib/use-keep-awake";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { Icon, type IconName } from "./icons";
 import { OfflineSetup } from "./offline-setup";
+import { SignOut } from "./sign-out";
 import { Alert, Button } from "./ui";
 
 type Tab = [href: string, label: string, icon: IconName];
@@ -45,9 +46,10 @@ function StatusLink() {
   const { status, simulated } = useDiag();
   const { label, dot } = STATUS[status];
   return (
-    <Link href="/connect" className="flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold hover:bg-white/20">
+    <Link href="/connect" className="flex min-h-11 items-center gap-2 rounded-xl bg-white/10 px-3 text-sm leading-tight font-semibold hover:bg-white/20">
       <span className={`size-2.5 shrink-0 rounded-full ${dot}`} />
-      <span role="status">
+      {/* على أضيق الهواتف تكفي النقطة، ويبقى النص لقارئ الشاشة */}
+      <span role="status" className="max-[360px]:sr-only">
         {label}
         {simulated && " (محاكٍ)"}
       </span>
@@ -96,8 +98,8 @@ function SideLinks({ tabs, pathname }: { tabs: Tab[]; pathname: string }) {
 
 const Brand = () => (
   <Link href="/" className="me-auto block leading-tight">
-    <bdi className="block text-lg font-bold">BYD Seal 05</bdi>
-    <span className="block text-xs text-brand-muted">مركز تشخيص السيارة</span>
+    <bdi className="block text-lg font-bold whitespace-nowrap">BYD Seal 05</bdi>
+    <span className="block text-xs text-brand-muted max-[400px]:hidden">مركز تشخيص السيارة</span>
   </Link>
 );
 
@@ -132,6 +134,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex gap-2 *:first:flex-1">
           <StatusLink />
           <ThemeToggle />
+          <SignOut iconOnly />
         </div>
       </aside>
 
@@ -139,6 +142,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Brand />
         <StatusLink />
         <ThemeToggle />
+        <SignOut iconOnly />
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col gap-5 px-4 pt-5 pb-28 lg:px-8 lg:py-8">
