@@ -31,6 +31,11 @@ export function LinkButton({ variant = "primary", className = "", ...props }: Co
   return <Link className={`${BUTTON} ${VARIANTS[variant]} ${className}`} {...props} />;
 }
 
+/** زر لملف وليس لصفحة: وسم a عادي كما يوصي Next للتنزيلات */
+export function FileButton({ className = "", ...props }: ComponentProps<"a">) {
+  return <a className={`${BUTTON} ${VARIANTS.primary} ${className}`} {...props} />;
+}
+
 export type Tone = "stop" | "soon" | "ok" | "info";
 
 const TONES: Record<Tone, { className: string; icon: IconName }> = {

@@ -1,9 +1,9 @@
-import { LinkButton, PageTitle, Panel } from "@/components/ui";
+import { FileButton, LinkButton, PageTitle, Panel } from "@/components/ui";
 
-const ANDROID = "https://play.google.com/store/apps/details?id=com.byd.bydautolink";
+/** ملف APK من متجر Huawei الرسمي (ناشره BYD): يبدأ تنزيل أحدث إصدار دون صفحة وسيطة */
+const APK = "https://appgallery.cloud.huawei.com/appdl/C107497887";
+const PLAY = "https://play.google.com/store/apps/details?id=com.byd.bydautolink";
 const IPHONE = "https://apps.apple.com/app/byd/id1492400299";
-/** موقع تنزيل مستقل، لمن يظهر له على أندرويد أن التطبيق غير مدعوم */
-const MIRROR = "https://www.apkmirror.com/apk/byd-auto-industry-company-limited/byd/";
 
 /** ما تذكره صفحات دعم BYD الرسمية عن تطبيقها */
 const OFFERS = [
@@ -29,28 +29,21 @@ export default function ControlPage() {
           ))}
         </ul>
         <div className="mt-5 grid gap-3 sm:flex">
-          <LinkButton href={ANDROID} target="_blank" rel="noreferrer">
-            تنزيله لأندرويد
-          </LinkButton>
+          <FileButton href={APK}>تنزيل التطبيق لأندرويد</FileButton>
           <LinkButton href={IPHONE} target="_blank" rel="noreferrer" variant="quiet">
             تنزيله لـ iPhone
           </LinkButton>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          تأكد قبل التثبيت أن المطوّر هو BYD. إن كانت سيارتك مستوردة من الصين فقد لا يعمل معها هذا التطبيق.
+          زر أندرويد ينزّل ملف APK مباشرة من متجر Huawei الرسمي، وناشره BYD. حجمه نحو 214 ميغابايت ويحتاج أندرويد 8 أو أحدث. بعد
+          التنزيل افتح الملف واسمح بالتثبيت.
         </p>
-      </Panel>
-      <Panel>
-        <h2 className="text-lg font-bold">يظهر أن التطبيق غير مدعوم؟</h2>
-        <p className="mt-2 leading-relaxed">
-          على أندرويد 8 أو أحدث يمكن تنزيله من APKMirror، وهو موقع مستقل ليس من BYD ولا Google.
-        </p>
-        <LinkButton href={MIRROR} target="_blank" rel="noreferrer" variant="quiet" className="mt-4 w-full sm:w-auto">
-          تنزيله من APKMirror
-        </LinkButton>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          تأكد أن الناشر <bdi>BYD Auto Industry Company Limited</bdi>، ولا تنزّله من روابط أخرى فالتطبيق يفتح قفل سيارتك. إن كان الملف
-          حزمة (Bundle) فثبّته بتطبيق APKMirror Installer.
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          إن كان هاتفك يقبله من{" "}
+          <a href={PLAY} target="_blank" rel="noreferrer" className="underline">
+            Google Play
+          </a>{" "}
+          فهو أفضل لأنه يحدّثه تلقائياً. وإن كانت سيارتك مستوردة من الصين فقد لا يعمل معها هذا التطبيق.
         </p>
       </Panel>
       <Panel>
